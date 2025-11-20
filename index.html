@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<title>香港薪俸税计算器 2024/25</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background-color: #f9f9f9;
+    }
+    h1 {
+        text-align: center;
+        color: #333;
+    }
+    .calculator {
+        max-width: 600px;
+        margin: auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    label {
+        display: block;
+        margin-top: 10px;
+        font-weight: bold;
+    }
+    input, select {
+        width: 100%;
+        padding: 8px;
+        margin-top: 5px;
+        box-sizing: border-box;
+    }
+    button {
+        margin-top: 20px;
+        width: 100%;
+        padding: 10px;
+        background-color: #0078d7;
+        color: #fff;
+        border: none;
+        font-size: 16px;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+    button:hover {
+        background-color: #005fa3;
+    }
+    .result {
+        margin-top: 20px;
+        font-size: 18px;
+        font-weight: bold;
+        color: #0078d7;
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+<h1>香港薪俸税计算器 (2024/25)</h1>
+<div class="calculator">
+    <label>总收入 (港币):</label>
+    <input type="number" id="income" placeholder="请输入您的总收入">
+
+    <label>婚姻状况:</label>
+    <select id="marital">
+        <option value="single">单身</option>
+        <option value="married">已婚</option>
+    </select>
+
+    <label>子女数量:</label>
+    <input type="number" id="children" value="0">
+
+    <label>供养父母/祖父母人数 (60岁或以上):</label>
+    <input type="number" id="parents60" value="0">
+
+    <label>供养父母/祖父母人数 (55-59岁):</label>
+    <input type="number" id="parents55" value="0">
+
+    <label>教育开支 (最高100,000):</label>
+    <input type="number" id="education" value="0">
+
+    <label>强积金供款 (最高18,000):</label>
+    <input type="number" id="mpf" value="0">
+
+    <label>租金扣除 (最高100,000):</label>
+    <input type="number" id="rent" value="0">
+
+    <button onclick="calculateTax()">计算税款</button>
+
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+function calculateTax() {
+    const income = parseFloat(document.getElementById('income').value) || 0;
+    const marital = document.getElementById('marital').value;
+    const children = parseInt(document.getElementById('children').value) || 0;
+    const parents60 = parseInt(document.getElementById('parents60').value) || 0;
+    const parents55 = parseInt(document.getElementById('parents55').value) || 0;
+    const education = Math.min(parseFloat(document.getElementById('education').value) || 0, 100000);
+    const mpf = Math.min(parseFloat(document.getElementById('mpf').value) || 0, 18000);
+    const rent = Math.min(parseFloat(document.getElementById('rent').value) || 0, 100000);
+
+    // 免税额
+    let allowance = 132000; // 基本免税额
+    if (marital === 'married') allowance = 264000;
+    allowance += children * 130000;
+    allowance += parents60 * 50000;
+    allowance += parents55 * 25000;
+
+    // 扣除项
+    const deductions = education + mpf + rent;
+
+    // 应课税入息
+    const netChargeableIncome = Math.max(income - allowance - deductions, 0);
+
+    // 累进税率计算
+    let progressiveTax = 0;
+    let remaining = netChargeableIncome;
+    const brackets = [50000, 50000, 50000, 50000];
+    const rates = [0.02, 0.06, 0.10, 0.14];
+    for (let i = 0; i < brackets.length; i++) {
+        if (remaining > brackets[i]) {
+            progressiveTax += brackets[i] * rates[i];
+            remaining -= brackets[i];
+        } else {
+            progressiveTax += remaining * rates[i];
+            remaining = 0;
+            break;
+        }
+    }
+    if (remaining > 0) progressiveTax += remaining * 0.17;
+
+    // 标准税率计算
+    const standardTax = income * 0.15;
+
+    // 取较低者
+    let taxPayable = Math.min(progressiveTax, standardTax);
+
+    // 税款宽减 (上限1500)
+    taxPayable = Math.max(taxPayable - 1500, 0);
+
+    document.getElementById('result').innerText = `应缴税款: HK$ ${taxPayable.toFixed(2)}`;
+}
+</script>
+</body>
+</html>
